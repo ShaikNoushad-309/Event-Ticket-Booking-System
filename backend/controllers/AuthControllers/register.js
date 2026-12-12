@@ -46,11 +46,13 @@ const register = async (req, res) => {
                 message: "Invalid email format"
             });
         }
+        if(password.length < 8)
+            return res.status(400).json({message:"Password must be at least 8 characters"});
 
-        return res.status(200).json({message:"Successfully Registered"});
+        return res.statusCode(400).json({message:"Successfully Registered"});
 
     } catch (error) {
-        return res.status(400).json({
+        return res.statusCode(400).json({
             message: error.message
         });
     }
