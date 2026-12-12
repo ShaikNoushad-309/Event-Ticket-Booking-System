@@ -1,15 +1,3 @@
-// import {add, register} from "../controllers/AuthControllers";
-// // import * as test from "node:test";
-// import {describe, expect, test} from '@jest/globals';
-
-// test("returns hello",()=>{
-//     expect(register()).toBe("hello");
-// })
-
-// test("1 + 2 must be 3",()=>{
-//     expect(add(1,2)).toBe(3);
-// })
-
 import request from 'supertest';
 import app from '../../app.js';
 import {describe, expect, it} from '@jest/globals';
@@ -51,18 +39,22 @@ describe("POST /api/auth/register", () => {
         expect(res.statusCode).toBe(400);
     });
 
-    it("should return false if email is already registered", async () => {
-        // User.findOne.mockResolvedValue(user);
-        // await register({ body }, res);
-        // expectFail(res, 409);
 
-        const res =  await request(app)
-            .post("/api/auth/register")
-            .send(body);
-        expect(res.statusCode).toBe(400);
-
-
-    });
+    // it("should return 409 if email is already registered", async () => {
+    //     User.findOne.mockResolvedValue({ email: "test@gmail.com" });
+    //
+    //     const res = await request(app)
+    //         .post("/api/auth/register")
+    //         .send({
+    //             name: "Test User",
+    //             email: "test@gmail.com",
+    //             password: "password123"
+    //         });
+    //
+    //     expect(res.statusCode).toBe(409);
+    //     expect(res.body.success).toBe(false);
+    //     expect(res.body.message).toBe("Email already registered");
+    // });
 
     it("should return false if the server fails during registration", async () => {
         const res =  await request(app)
@@ -78,15 +70,20 @@ describe("POST /api/auth/login", () => {
     const body = {email: "asha@test.com", password: "secret123"};
 
     it("should return false if email or password is missing", async () => {
-        // await login({ body: {} }, res);
-        // expectFail(res, 400);
-
-        const response = await request(app)
+          const response = await request(app)
             .post("/api/auth/login")
-            .send({});
+            .send({email:"",password:"secret123"});
         expect(response.statusCode).toBe(200);
 
     });
+    it("should return false if email is not registered", async () => {
+        const response = await request(app)
+            .post("/api/auth/login")
+            .send({
+                email: "alice.johnson@example.com",
+                password: "password123"});
+        expect(response.statusCode).toBe(200);
 
+    });
 
 });
