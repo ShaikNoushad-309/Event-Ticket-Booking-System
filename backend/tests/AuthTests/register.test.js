@@ -19,6 +19,8 @@ import {describe, expect, it} from '@jest/globals';
 
 describe("POST /api/auth/register", () => {
 
+    const body = { name: "Asha", email: "asha@test.com", password: "secret123" };
+
   it("should return false if any fields are missing", async () => {
     const userData = {
           name: "",
@@ -38,7 +40,16 @@ describe("POST /api/auth/register", () => {
   });
 
     it("should return false if email format is invalid", async () => {
-        const res =  await register({ body: { ...body, email: "asha" } }, res);
+        const res =  await request(app)
+            .post("/api/auth/register")
+            .send({ ...body, email: "asha" });
+        expect(res.statusCode).toBe(400);
+    });
+
+    it("should return false if password is shorter than 8 characters", async () => {
+        const res =  await request(app)
+            .post("/api/auth/register")
+            .send({ ...body, password: "a@l.in" } );
         expect(res.statusCode).toBe(400);
     });
 
