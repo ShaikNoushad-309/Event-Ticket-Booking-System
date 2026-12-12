@@ -49,8 +49,20 @@ describe("POST /api/auth/register", () => {
     it("should return false if password is shorter than 8 characters", async () => {
         const res =  await request(app)
             .post("/api/auth/register")
-            .send({ ...body, password: "a@l.in" } );
+            .send({ ...body, password: "abc" } );
         expect(res.statusCode).toBe(400);
+    });
+
+    it("should return false if email is already registered", async () => {
+        // User.findOne.mockResolvedValue(user);
+        // await register({ body }, res);
+        // expectFail(res, 409);
+
+        const res =  await request(app)
+            .post("/api/auth/register")
+            .send(body);
+        expect(res.statusCode).toBe(400);
+
     });
 
   // it("should register a user successfully", async () => {
