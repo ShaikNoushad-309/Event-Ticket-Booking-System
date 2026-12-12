@@ -39,8 +39,15 @@ const register = async (req, res) => {
         if(!name || !email || !password || !category) {
             return res.status(400).json({message:"Please enter all fields"});
         }
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-        return res.status(400).json({})
+        if (!emailRegex.test(email)) {
+            return res.status(400).json({
+                message: "Invalid email format"
+            });
+        }
+
+        return res.status(200).json({message:"Successfully Registered"});
 
     } catch (error) {
         return res.status(400).json({
