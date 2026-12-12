@@ -1,8 +1,53 @@
-export const register = ()=>{
-    console.log("Register function");
-    // return "hello"
-}
+// export const register = ()=>{
+//     console.log("Register function");
+//     // return "hello"
+// }
+//
+// export const add = (a,b) =>{
+//     return a + b;
+// }
 
-export const add = (a,b) =>{
-    return a + b;
-}
+
+import User from "../../models/User.js";
+
+const register = async (req, res) => {
+    // try {
+    //     const { name, email, password, category } = req.body;
+    //
+    //     const user = new User({
+    //         name,
+    //         email,
+    //         password,
+    //         category
+    //     });
+    //      await user.save();
+    //
+    //     return res.status(200).json({
+    //         message: "User registered successfully",
+    //         user
+    //     });
+    //
+    // } catch (error) {
+    //     return res.status(400).json({
+    //         message: error.message
+    //     });
+    // }
+
+    try {
+        const { name, email, password, category } = req.body;
+
+        if(!name || !email || !password || !category) {
+            return res.status(400).json({message:"Please enter all fields"});
+        }
+
+        return res.status(400).json({})
+
+    } catch (error) {
+        return res.status(400).json({
+            message: error.message
+        });
+    }
+
+};
+
+export default register;
