@@ -63,6 +63,14 @@ describe("POST /api/auth/register", () => {
             .send(body);
         expect(res.statusCode).toBe(400);
 
+
+    });
+
+    it("should return false if the server fails during registration", async () => {
+        const res =  await request(app)
+            .post("/api/auth/register")
+            .send({});
+        expect(res.statusCode).toBe(400);
     });
 
   // it("should register a user successfully", async () => {
