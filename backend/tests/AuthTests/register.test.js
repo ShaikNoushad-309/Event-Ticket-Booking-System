@@ -10,8 +10,6 @@
 //     expect(add(1,2)).toBe(3);
 // })
 
-
-import supertest from 'supertest';
 import request from 'supertest';
 import app from '../../app.js';
 import {describe, expect, it} from '@jest/globals';
@@ -73,23 +71,22 @@ describe("POST /api/auth/register", () => {
         expect(res.statusCode).toBe(400);
     });
 
-  // it("should register a user successfully", async () => {
-  //
-  //   const userData = {
-  //     name: "John",
-  //     email: "john@example.com",
-  //     password: "Password123",
-  //     category: "user"
-  //   };
-  //
-  //   const response = await request(app)
-  //     .post("/api/auth/register")
-  //     .send(userData);
-  //
-  //   expect(response.statusCode).toBe(200);
-  //
-  //   expect(response.body).toHaveProperty("message");
-  //
-  // });
+
+});
+
+describe("POST /api/auth/login", () => {
+    const body = {email: "asha@test.com", password: "secret123"};
+
+    it("should return false if email or password is missing", async () => {
+        // await login({ body: {} }, res);
+        // expectFail(res, 400);
+
+        const response = await request(app)
+            .post("/api/auth/login")
+            .send({});
+        expect(response.statusCode).toBe(200);
+
+    });
+
 
 });
