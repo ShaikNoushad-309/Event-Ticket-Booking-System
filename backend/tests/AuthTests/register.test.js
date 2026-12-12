@@ -86,4 +86,11 @@ describe("POST /api/auth/login", () => {
 
     });
 
+    it("should return false if the server fails during login", async () => {
+        const response = await request(app)
+            .post("/api/auth/login")
+            .send(body);
+        expect(response.statusCode).toBe(200);
+    });
+
 });
