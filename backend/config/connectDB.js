@@ -1,23 +1,14 @@
 import mongoose from "mongoose";
 import dotenv from "dotenv";
 
-
 export const connectDB = async () => {
-    dotenv.config();
-    mongoose.connection.on("connected", () => {
-        console.log("Database connected");
-    });
-    mongoose.connection.on("error", (err) => {
-        console.log("Database error: ", err);
-    });
-    mongoose.connection.on("disconnected", () => {
-        console.log("Database disconnected");
-    });
-    mongoose.connection.on("reconnected", () => {
-        console.log("Database reconnected");
-    });
+  dotenv.config();
 
-    await mongoose.connect(process.env.MONGODB_URI);
+  if (!process.env.MONGODB_URI) {
+    throw new Error("MONGODB_URI is required");
+  }
 
-}
+  await mongoose.connect(process.env.MONGODB_URI);
+  console.log("Database connected");
+};
 
