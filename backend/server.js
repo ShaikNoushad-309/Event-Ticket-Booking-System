@@ -1,23 +1,14 @@
-// import  express from 'express';
-// import {connectDB} from "./config/connectDB.js";
-// import dotenv from 'dotenv';
-// import app from './app.js';
-// dotenv.config();
+import app from "./app.js";
+import { connectDB } from "./config/connectDB.js";
 
+const port = Number(process.env.PORT) || 3000;
 
-// const port = process.env.PORT || 3000;
-
-
-// app.use(express.json());
-
-// try{
-// await connectDB();
-// }catch(err){
-//     console.log("Error while connecting to DB: ",err.message);
-//     process.exit(1);
-// }   
-
-
-// app.listen(port, () => {
-//     return console.log(`Server started on port ${port}!`);
-// });
+try {
+  await connectDB();
+  app.listen(port, () => {
+    console.log(`Server started on port ${port}`);
+  });
+} catch (error) {
+  console.error("Unable to start server:", error.message);
+  process.exit(1);
+}
