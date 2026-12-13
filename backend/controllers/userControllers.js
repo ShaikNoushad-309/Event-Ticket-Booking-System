@@ -1,18 +1,17 @@
 import User from "../models/User.js";
 
-
-export const getUserDetails = async (req,res) => {
-    try {
-        const {userId} = req.user;
-        console.log("User Id in getUserDetails(): ", userId);
-        if (!userId) {
-            return res.status(400).json({success: false, message: "User not found"});
-        }
-        const existingUser = await User.findById(userId);
-
-        return res.status(200).json({success: true, message: "User details fetched successfully", currentUser: existingUser});
-    }catch (err) {
-        console.log("Error in getUserDetails: ", err);
-        return res.status(400).json({success: false, message: `Error while fetching user details: ${err.message}`});
+export const getUserDetails = async (req, res) => {
+  try {
+    const existingUser = await User.findById(req.user.userId).select("name email role");
+    if (!existingUser) {
+      return res.status(404).json({ success: false, message: "User not found" });
     }
-}
+    return res.status(200).json({
+      success: true,
+      message: "User details fetched successfully",
+      currentUser: existingUser,
+    });
+  } catch {
+    return res.status(500).json({ success: false, message: "Unable to fetch user details" });
+  }
+};

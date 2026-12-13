@@ -1,81 +1,214 @@
-import Event from "../models/Events.js"               // createEvent T2
-import Booking from "../models/Bookings.js"                // deleteEvent T1
-import {fail} from "../utils/respond.js"; // createEvent T1
+import Event from "../models/Events.js";
+import Booking from "../models/Bookings.js";
+import { fail } from "../utils/respond.js";
 
-const FIELDS = ["eventCode", "name", "venue", "category", "dateTime", "ticketPrice", "availableSeats"]; // createEvent T1
-const pick = (body) => Object.fromEntries(FIELDS.filter((f) => body[f] !== undefined).map((f) => [f, body[f]])); // createEvent T2
+const CATEGORIES = ["Music", "Tech", "Comedy", "Sports", "Workshop"];
+const REQUIRED_FIELDS = ["name", "venue", "category", "dateTime", "endDateTime", "ticketPrice", "totalSeats"];
+
+const eventCodeFor = (name) => {
+  const prefix = name
+    .replace(/[^a-z0-9]+/gi, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 18)
+    .toUpperCase();
+  return `${prefix || "EVENT"}-${Date.now().toString(36).toUpperCase()}`;
+};
+
+const toEventPayload = (body) => ({
+  ...(body.eventCode !== undefined && { eventCode: body.eventCode }),
+  ...(body.name !== undefined && { name: body.name }),
+  ...(body.venue !== undefined && { venue: body.venue }),
+  ...(body.category !== undefined && { category: body.category }),
+  ...(body.dateTime !== undefined && { dateTime: body.dateTime }),
+  ...(body.startsAt !== undefined && { dateTime: body.startsAt }),
+  ...(body.endDateTime !== undefined && { endDateTime: body.endDateTime }),
+  ...(body.endsAt !== undefined && { endDateTime: body.endsAt }),
+  ...(body.ticketPrice !== undefined && { ticketPrice: body.ticketPrice }),
+  ...(body.minPrice !== undefined && { ticketPrice: body.minPrice }),
+  ...(body.maxTicketPrice !== undefined && { maxTicketPrice: body.maxTicketPrice }),
+  ...(body.maxPrice !== undefined && { maxTicketPrice: body.maxPrice }),
+  ...(body.totalSeats !== undefined && { totalSeats: body.totalSeats }),
+  ...(body.availableSeats !== undefined && { availableSeats: body.availableSeats }),
+  ...(body.description !== undefined && { description: body.description }),
+});
+
+const validatePayload = (payload, isCreate = false) => {
+  if (isCreate && REQUIRED_FIELDS.some((field) => payload[field] === undefined || payload[field] === "")) {
+    return "All fields are required";
+  }
+  if (payload.category !== undefined && !CATEGORIES.includes(payload.category)) {
+    return "Invalid category";
+  }
+  if (payload.dateTime !== undefined && Number.isNaN(new Date(payload.dateTime).getTime())) {
+    return "Invalid start date";
+  }
+  if (payload.endDateTime !== undefined && Number.isNaN(new Date(payload.endDateTime).getTime())) {
+    return "Invalid end date";
+  }
+  if (
+    payload.dateTime !== undefined &&
+    payload.endDateTime !== undefined &&
+    new Date(payload.endDateTime) <= new Date(payload.dateTime)
+  ) {
+    return "End date must be after start date";
+  }
+  if (payload.ticketPrice !== undefined && Number(payload.ticketPrice) < 0) {
+    return "Ticket price cannot be negative";
+  }
+  if (
+    payload.maxTicketPrice !== undefined &&
+    payload.ticketPrice !== undefined &&
+    Number(payload.maxTicketPrice) < Number(payload.ticketPrice)
+  ) {
+    return "Maximum ticket price cannot be lower than minimum ticket price";
+  }
+  if (payload.totalSeats !== undefined && (!Number.isInteger(Number(payload.totalSeats)) || Number(payload.totalSeats) < 1)) {
+    return "Total seats must be a positive integer";
+  }
+  if (
+    payload.availableSeats !== undefined &&
+    (!Number.isInteger(Number(payload.availableSeats)) || Number(payload.availableSeats) < 0)
+  ) {
+    return "Available seats must be a non-negative integer";
+  }
+  if (
+    payload.totalSeats !== undefined &&
+    payload.availableSeats !== undefined &&
+    Number(payload.availableSeats) > Number(payload.totalSeats)
+  ) {
+    return "Available seats cannot exceed total seats";
+  }
+  return null;
+};
+
+const handleError = (res, error) => {
+  if (error?.name === "CastError") {
+    return fail(res, 400, "Invalid event id");
+  }
+  if (error?.name === "ValidationError") {
+    return fail(res, 400, error.message);
+  }
+  if (error?.code === 11000) {
+    return fail(res, 409, "Event code already exists");
+  }
+  return fail(res, 500, "Unable to process event");
+};
 
 export const createEvent = async (req, res) => {
-  try { // createEvent T3
-    // createEvent T1: missing fields
-    if (FIELDS.some((f) => req.body[f] === undefined || req.body[f] === "")) {
-      return fail(res, 400, "All fields are required");
-    }
-        // createEvent T2: save only allowed fields
-    const event = await Event.create(pick(req.body));
-    console.log("Event created: ", event);
-    res.status(201).json({ success: true, event,message: "Event created successfully" }); // createEvent T3
-  } catch (err) { // createEvent T3
-    // handleError(res, err);
-    return res.status(500).json({ success: false, message: `Error while creating event: ${err.message}` });
+  try {
+    const payload = toEventPayload(req.body);
+    const validationError = validatePayload(payload, true);
+    if (validationError) return fail(res, 400, validationError);
+
+    const event = await Event.create({
+      ...payload,
+      eventCode: payload.eventCode || eventCodeFor(payload.name),
+      availableSeats: payload.availableSeats ?? Number(payload.totalSeats),
+    });
+    return res.status(201).json({ success: true, event, message: "Event created successfully" });
+  } catch (error) {
+    return handleError(res, error);
   }
 };
 
 export const getEvents = async (req, res) => {
-  try { // getEvents T3
-    // getEvents T2: filter by category
-    const filter = req.query.category ? { category: String(req.query.category) } : {};
-    // getEvents T1: all events, earliest first
+  try {
+    const filter = {};
+    if (req.query.category && req.query.category !== "All") {
+      filter.category = String(req.query.category);
+    }
+    if (req.query.search) {
+      const escaped = String(req.query.search).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      filter.$or = [
+        { name: { $regex: escaped, $options: "i" } },
+        { venue: { $regex: escaped, $options: "i" } },
+      ];
+    }
+    if (req.query.from || req.query.to) {
+      filter.dateTime = {};
+      if (req.query.from) filter.dateTime.$gte = new Date(req.query.from);
+      if (req.query.to) filter.dateTime.$lte = new Date(req.query.to);
+    }
+    if (req.query.minPrice) filter.ticketPrice = { $gte: Number(req.query.minPrice) };
+    if (req.query.maxPrice) {
+      filter.ticketPrice = { ...filter.ticketPrice, $lte: Number(req.query.maxPrice) };
+    }
+    if (req.query.hideSoldOut === "true") filter.availableSeats = { $gt: 0 };
+    if (req.query.hideStarted === "true") filter.dateTime = { ...filter.dateTime, $gt: new Date() };
+
     const events = await Event.find(filter).sort({ dateTime: 1 });
-    res.status(200).json({ success: true, events });
-  } catch (err) { // getEvents T3
-    // handleError(res, err);
-    return res.status(500).json({ success: false, message: `Error while fetching events: ${err.message}` });
+    return res.status(200).json({ success: true, events });
+  } catch {
+    return fail(res, 500, "Unable to fetch events");
   }
 };
 
 export const getEventById = async (req, res) => {
-  try { // getEventById T3
-    const event = await Event.findById(req.params.id);    // getEventById T1
-    if (!event) return fail(res, 404, "Event not found"); // getEventById T1
-    res.status(200).json({ success: true, event });       // getEventById T2
-  } catch (err) { // getEventById T3 (T4 is in respond.js)
-    // handleError(res, err);
-    return res.status(500).json({ success: false, message: `Error while fetching event by id: ${err.message}` });
+  try {
+    const event = await Event.findById(req.params.id);
+    if (!event) return fail(res, 404, "Event not found");
+    return res.status(200).json({ success: true, event });
+  } catch (error) {
+    return handleError(res, error);
   }
 };
 
 export const updateEvent = async (req, res) => {
-  try { // updateEvent T4
-    // updateEvent T1: nothing to update
-    const updates = pick(req.body);
+  try {
+    const updates = toEventPayload(req.body);
     if (!Object.keys(updates).length) return fail(res, 400, "Nothing to update");
+    const validationError = validatePayload(updates);
+    if (validationError) return fail(res, 400, validationError);
 
-    // updateEvent T2: not found
-    const event = await Event.findByIdAndUpdate(req.params.id, updates, { new: true, runValidators: true });
+    const event = await Event.findById(req.params.id);
     if (!event) return fail(res, 404, "Event not found");
 
-    res.status(200).json({ success: true, event }); // updateEvent T3
-  } catch (err) { // updateEvent T4
-    // handleError(res, err);
-    return res.status(500).json({ success: false, message: `Error while updating event: ${err.message}` });
+    const nextStart = updates.dateTime !== undefined ? new Date(updates.dateTime) : event.dateTime;
+    const nextEnd = updates.endDateTime !== undefined ? new Date(updates.endDateTime) : event.endDateTime;
+    if (nextEnd <= nextStart) {
+      return fail(res, 400, "End date must be after start date");
+    }
+
+    const nextMinPrice = updates.ticketPrice !== undefined ? Number(updates.ticketPrice) : event.ticketPrice;
+    const nextMaxPrice = updates.maxTicketPrice !== undefined
+      ? Number(updates.maxTicketPrice)
+      : event.maxTicketPrice;
+    if (nextMaxPrice !== undefined && nextMaxPrice < nextMinPrice) {
+      return fail(res, 400, "Maximum ticket price cannot be lower than minimum ticket price");
+    }
+
+    const nextTotalSeats = updates.totalSeats !== undefined ? Number(updates.totalSeats) : event.totalSeats;
+    const nextAvailableSeats = updates.availableSeats !== undefined
+      ? Number(updates.availableSeats)
+      : event.availableSeats;
+    const bookedSeats = event.totalSeats - event.availableSeats;
+    if (nextTotalSeats < bookedSeats) {
+      return fail(res, 400, "Total seats cannot be lower than booked seats");
+    }
+    if (nextAvailableSeats > nextTotalSeats) {
+      return fail(res, 400, "Available seats cannot exceed total seats");
+    }
+
+    Object.assign(event, updates);
+    if (updates.totalSeats !== undefined && updates.availableSeats === undefined) {
+      event.availableSeats = nextTotalSeats - bookedSeats;
+    }
+    await event.save();
+    return res.status(200).json({ success: true, event });
+  } catch (error) {
+    return handleError(res, error);
   }
 };
 
 export const deleteEvent = async (req, res) => {
-  try { // deleteEvent T4
-    // deleteEvent T1: confirmed bookings exist
+  try {
     if (await Booking.exists({ event: req.params.id, status: "confirmed" })) {
       return fail(res, 409, "Event has active bookings");
     }
-    // deleteEvent T2: not found
     const event = await Event.findByIdAndDelete(req.params.id);
     if (!event) return fail(res, 404, "Event not found");
-
-    res.status(200).json({ success: true, message: "Event deleted" }); // deleteEvent T3
-  } catch (err) { // deleteEvent T4
-    // handleError(res, err);
-    return res.status(500).json({ success: false, message: `Error while deleting event: ${err.message}` });
+    return res.status(200).json({ success: true, message: "Event deleted" });
+  } catch (error) {
+    return handleError(res, error);
   }
 };
-
