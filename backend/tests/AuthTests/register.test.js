@@ -1,96 +1,126 @@
-import request from 'supertest';
-import app from '../../app.js';
-import {describe, expect, it} from '@jest/globals';
+import request from "supertest";
+import bcrypt from "bcryptjs";
+import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import app from "../../app.js";
+import User, { mockSave } from "../../models/User.js";
 
+jest.mock("../../models/User.js", () => ({
+  __esModule: true,
+  mockSave: jest.fn(),
+  default: Object.assign(
+    jest.fn(function User(data) {
+      Object.assign(this, data);
+      this._id = "507f1f77bcf86cd799439011";
+      this.save = jest.requireMock("../../models/User.js").mockSave;
+    }),
+    {
+      findOne: jest.fn(),
+      findById: jest.fn(),
+    },
+  ),
+}));
 
 describe("POST /api/auth/register", () => {
-
-    const body = { name: "Asha", email: "asha@test.com", password: "secret123" };
-
-  it("should return false if any fields are missing", async () => {
-    const userData = {
-          name: "",
-          email: "john@example.com",
-          password: "Password123",
-          category: "user"
-        };
-
-      const response = await request(app)
-        .post("/api/auth/register")
-        .send(userData);
-
-      expect(response.statusCode).toBe(400);
-
-      expect(response.body).toHaveProperty("message");
-
+  beforeEach(() => {
+    jest.clearAllMocks();
+    User.findOne.mockResolvedValue(null);
+    mockSave.mockResolvedValue(undefined);
   });
 
-    it("should return false if email format is invalid", async () => {
-        const res =  await request(app)
-            .post("/api/auth/register")
-            .send({ ...body, email: "asha" });
-        expect(res.statusCode).toBe(400);
-    });
+  it("rejects missing fields", async () => {
+    const response = await request(app)
+      .post("/api/auth/register")
+      .send({ name: "Test User", email: "test@example.com" });
 
-    it("should return false if password is shorter than 8 characters", async () => {
-        const res =  await request(app)
-            .post("/api/auth/register")
-            .send({ ...body, password: "abc" } );
-        expect(res.statusCode).toBe(400);
-    });
+    expect(response.status).toBe(400);
+    expect(response.body.success).toBe(false);
+  });
 
+  it("rejects invalid email addresses", async () => {
+    const response = await request(app)
+      .post("/api/auth/register")
+      .send({ name: "Test User", email: "invalid", password: "password123", role: "user" });
 
-    it("should return 409 if email is already registered", async () => {
-        // User.findOne.mockResolvedValue({ email: "test@gmail.com" });
-    
-        const res = await request(app)
-            .post("/api/auth/register")
-            .send({
-                name: "Test User",
-                email: "test@gmail.com",
-                password: "password123"
-            });
-    
-        expect(res.statusCode).toBe(400);
-        expect(res.body.success).toBe(false);
-        expect(res.body.message).toBe("Email already registered");
-    });
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("Invalid email format");
+  });
 
-    it("should return false if the server fails during registration", async () => {
-        const res =  await request(app)
-            .post("/api/auth/register")
-            .send({});
-        expect(res.statusCode).toBe(400);
-    });
+  it("rejects passwords shorter than eight characters", async () => {
+    const response = await request(app)
+      .post("/api/auth/register")
+      .send({ name: "Test User", email: "test@example.com", password: "short", role: "user" });
 
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("Password must be at least 8 characters");
+  });
 
+  it("rejects an existing email", async () => {
+    User.findOne.mockResolvedValue({ _id: "existing-user" });
+
+    const response = await request(app)
+      .post("/api/auth/register")
+      .send({ name: "Test User", email: "test@example.com", password: "password123", role: "user" });
+
+    expect(response.status).toBe(409);
+    expect(response.body.message).toBe("Email already registered");
+  });
+
+  it("creates a user with a hashed password", async () => {
+    const response = await request(app)
+      .post("/api/auth/register")
+      .send({ name: "Test User", email: "Test@Example.com", password: "password123", role: "user" });
+
+    expect(response.status).toBe(201);
+    expect(response.body.success).toBe(true);
+    expect(response.headers["set-cookie"][0]).toContain("token=");
+
+    const savedUser = User.mock.instances[0];
+    expect(savedUser.email).toBe("test@example.com");
+    expect(savedUser.password).not.toBe("password123");
+    await expect(bcrypt.compare("password123", savedUser.password)).resolves.toBe(true);
+  });
 });
 
 describe("POST /api/auth/login", () => {
-    const body = {email: "asha@test.com", password: "secret123"};
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
 
-    it("should return false if email or password is missing", async () => {
-          const response = await request(app)
-            .post("/api/auth/login")
-            .send({email:"",password:"secret123"});
-        expect(response.statusCode).toBe(200);
+  it("rejects missing credentials", async () => {
+    const response = await request(app)
+      .post("/api/auth/login")
+      .send({ email: "test@example.com" });
 
-    });
-    it("should return false if email is not registered", async () => {
-        const response = await request(app)
-            .post("/api/auth/login")
-            .send({
-                email: "alice.johnson@example.com",
-                password: "password123"});
-        expect(response.statusCode).toBe(200);
+    expect(response.status).toBe(400);
+  });
 
+  it("rejects an unknown email", async () => {
+    User.findOne.mockReturnValue({
+      select: jest.fn().mockResolvedValue(null),
     });
 
-    it("should return false if the server fails during login", async () => {
-        const response = await request(app)
-            .post("/api/auth/login")
-            .send(body);
-        expect(response.statusCode).toBe(400);
+    const response = await request(app)
+      .post("/api/auth/login")
+      .send({ email: "missing@example.com", password: "password123" });
+
+    expect(response.status).toBe(401);
+    expect(response.body.message).toBe("Invalid email or password");
+  });
+
+  it("logs in a user with the correct password", async () => {
+    User.findOne.mockReturnValue({
+      select: jest.fn().mockResolvedValue({
+        _id: "507f1f77bcf86cd799439011",
+        password: await bcrypt.hash("password123", 12),
+      }),
     });
 
+    const response = await request(app)
+      .post("/api/auth/login")
+      .send({ email: "Test@Example.com", password: "password123" });
+
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(response.headers["set-cookie"][0]).toContain("token=");
+  });
 });

@@ -1,16 +1,15 @@
 import request from 'supertest';
 import app from '../../app.js';
-import {describe, expect, test} from '@jest/globals';
-import {json} from "express";
+import { describe, expect, it } from '@jest/globals';
 
 describe("GET /", () => {
+  it("returns the API status", async () => {
+    const response = await request(app).get("/");
 
-    it("should return 200", async () => {
-
-        const response = await request(app).get("/");
-
-        console.log(response._body);
-        expect(response.status).toBe(200);
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      success: true,
+      message: "EventBook API is running",
     });
-
+  });
 });
