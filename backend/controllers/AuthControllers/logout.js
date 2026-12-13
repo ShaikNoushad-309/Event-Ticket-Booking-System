@@ -1,6 +1,5 @@
  const logout = async (req,res)=> {
 try{
-
       console.log("In logout controller ");
         console.log("Res: ",res);
 

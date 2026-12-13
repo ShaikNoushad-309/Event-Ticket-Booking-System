@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   Design tokens (from the "0 · Style guide" artboard)
+   Use them as Tailwind classes: bg-primary, text-ink, border-line ...
+------------------------------------------------------------------- */
+@theme {
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Inter", sans-serif;
+
+  --color-primary: #4338ca;
+  --color-primary-hover: #3730a3;
+  --color-primary-soft: #eef0ff; /* soft buttons, active nav, EventCard tops */
+
+  --color-ink: #17172b;
+  --color-ink-soft: #45455c;
+  --color-muted: #5b5b74;
+  --color-page: #f6f6fa;
+  --color-surface: #ffffff;
+  --color-subtle: #fafafc;
+  --color-line: #e4e4ee;
+  --color-line-soft: #efeff5;
+  --color-line-strong: #d6d6e3;
+  --color-disabled: #ececf2;
+
+  --color-success: #166534;
+  --color-success-soft: #e8f6ec;
+  --color-warning: #9a3412;
+  --color-warning-soft: #fff1e6;
+  --color-danger: #b42318;
+  --color-danger-soft: #fdecea;
+  --color-danger-line: #f1bdb7;
+
+  --animate-fade-in: fade-in 0.25s ease-out;
+
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+@layer base {
+  body {
+    @apply bg-page font-sans text-ink antialiased;
+  }
+  h1, h2, h3, h4 {
+    @apply font-display tracking-tight;
+  }
+}

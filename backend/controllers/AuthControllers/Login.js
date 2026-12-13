@@ -14,10 +14,11 @@ const login = async (req, res) => {
         const existingUser = await User.findOne({ email }); // left here!!!!!!
 
         if (!existingUser) {
-            return res.status(400).json({ success: false, message: "User does not exist" });
+            return res.status(400).json({ success: false, message: "User does not exist,register first" });
         }
+
         console.log("Existing user in DB: ", existingUser);
-        if (! password ===  existingUser.password) {
+        if (! (password ===  existingUser.password)) {
             return res.status(400).json({ success: false, message: "Invalid password" });
         }
         const token = jwt.sign({ id: existingUser._id }, process.env.SECRET_KEY, { expiresIn: "7h" });
