@@ -1,42 +1,11 @@
-// export const register = ()=>{
-//     console.log("Register function");
-//     // return "hello"
-// }
-//
-// export const add = (a,b) =>{
-//     return a + b;
-// }
-
-
+import jwt from "jsonwebtoken";
 import User from "../../models/User.js";
 
 const register = async (req, res) => {
-    // try {
-    //     const { name, email, password, category } = req.body;
-    //
-    //     const user = new User({
-    //         name,
-    //         email,
-    //         password,
-    //         category
-    //     });
-    //      await user.save();
-    //
-    //     return res.status(200).json({
-    //         message: "User registered successfully",
-    //         user
-    //     });
-    //
-    // } catch (error) {
-    //     return res.status(400).json({
-    //         message: error.message
-    //     });
-    // }
-
     try {
-        const { name, email, password, category } = req.body;
+        const { name, email, password, role } = req.body;
 
-        if(!name || !email || !password || !category) {
+        if(!name || !email || !password || !role) {
             return res.status(400).json({message:"Please enter all fields"});
         }
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -55,10 +24,21 @@ const register = async (req, res) => {
             return res.status(409).json({ success: false, message: "Email already registered" });
         }
 
-        return res.statusCode(200).json({message:"Successfully Registered"});
+        const newUser = new User({
+            name,
+            email,
+            password,
+            role
+        }); 
+        await newUser.save();
+        const token = jwt.sign({id: newUser._id}, process.env.SECRET_KEY, {expiresIn: "7h"});
+        res.cookie("token", token, {httpOnly: true,
+            maxAge:7 * 24 * 60 * 60 * 1000});
+
+        return res.status(200).json({message:"Successfully Registered"});
 
     } catch (error) {
-        return res.statusCode(400).json({
+        return res.status(400).json({
             message: error.message
         });
     }

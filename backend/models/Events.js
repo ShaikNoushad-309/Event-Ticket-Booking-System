@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+import mongoose from "mongoose";
 
 // MongoDB adds the unique ID (_id) automatically
 const eventSchema = new mongoose.Schema({
@@ -11,4 +11,6 @@ const eventSchema = new mongoose.Schema({
   availableSeats: { type: Number, required: true, min: 0 },
 }, { timestamps: true });
 
-module.exports = mongoose.model("Event", eventSchema);
+const Event = mongoose.model("Event", eventSchema);
+
+export default Event;

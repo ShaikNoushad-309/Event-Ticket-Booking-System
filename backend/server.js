@@ -1,8 +1,23 @@
-//  In this code,we write all the relevant API code and suitable tests for it
-//  In the server file,we attach the app object to a suitable port.This facilitates production using diff ports
+// import  express from 'express';
+// import {connectDB} from "./config/connectDB.js";
+// import dotenv from 'dotenv';
+// import app from './app.js';
+// dotenv.config();
 
-import app from "./app";
 
-const port = process.env.PORT || 3000;
+// const port = process.env.PORT || 3000;
 
-app.listen(port, () => {})
+
+// app.use(express.json());
+
+// try{
+// await connectDB();
+// }catch(err){
+//     console.log("Error while connecting to DB: ",err.message);
+//     process.exit(1);
+// }   
+
+
+// app.listen(port, () => {
+//     return console.log(`Server started on port ${port}!`);
+// });

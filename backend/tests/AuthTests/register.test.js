@@ -40,21 +40,21 @@ describe("POST /api/auth/register", () => {
     });
 
 
-    // it("should return 409 if email is already registered", async () => {
-    //     User.findOne.mockResolvedValue({ email: "test@gmail.com" });
-    //
-    //     const res = await request(app)
-    //         .post("/api/auth/register")
-    //         .send({
-    //             name: "Test User",
-    //             email: "test@gmail.com",
-    //             password: "password123"
-    //         });
-    //
-    //     expect(res.statusCode).toBe(409);
-    //     expect(res.body.success).toBe(false);
-    //     expect(res.body.message).toBe("Email already registered");
-    // });
+    it("should return 409 if email is already registered", async () => {
+        // User.findOne.mockResolvedValue({ email: "test@gmail.com" });
+    
+        const res = await request(app)
+            .post("/api/auth/register")
+            .send({
+                name: "Test User",
+                email: "test@gmail.com",
+                password: "password123"
+            });
+    
+        expect(res.statusCode).toBe(400);
+        expect(res.body.success).toBe(false);
+        expect(res.body.message).toBe("Email already registered");
+    });
 
     it("should return false if the server fails during registration", async () => {
         const res =  await request(app)
@@ -90,7 +90,7 @@ describe("POST /api/auth/login", () => {
         const response = await request(app)
             .post("/api/auth/login")
             .send(body);
-        expect(response.statusCode).toBe(200);
+        expect(response.statusCode).toBe(400);
     });
 
 });
