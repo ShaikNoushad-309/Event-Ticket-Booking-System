@@ -1,93 +1,62 @@
-import { useState,useEffect } from "react";
-import { useNavigate } from "react-dom";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 import AuthHero from "../components/auth/AuthHero";
 import AuthTabs from "../components/auth/AuthTabs";
 import LoginForm from "../components/auth/LoginForm";
 import RegisterForm from "../components/auth/RegisterForm";
 import Logo from "../components/common/Logo";
+import api from "../services/api.js";
 import useStore from "../../store/AppStore.js";
-import  useUserActions from "../../store/useUserActions.js";
-import axios from "axios";
-import { toast } from "react-toastify";
-import { useForm } from "react-hook-form";
+import useUserActions from "../../store/useUserActions.js";
+import { ROUTES } from "../constants/routes";
 
 const COPY = {
   login: { title: "Welcome back", subtitle: "Log in to book and manage your tickets." },
   register: { title: "Create your account", subtitle: "Sign up to start booking events." },
 };
 
-// Page 1 · Auth — Log in / Register
 export default function AuthPage() {
   const [tab, setTab] = useState("login");
-
-   const backendUrl = useStore(state => state.backendUrl);
-  const setIsLoggedIn = useStore(state => state.setIsLoggedIn);
-  const isLoggedIn = useStore(state => state.isLoggedIn);
-  const { getUserData } = useUserActions();
   const navigate = useNavigate();
+  const isLoggedIn = useStore((state) => state.isLoggedIn);
+  const setIsLoggedIn = useStore((state) => state.setIsLoggedIn);
+  const { getUserData } = useUserActions();
 
-    const {
-      register,
-      formState: { errors ,reset}
-    } = useForm();
-
-  const [formData, setFormData] = useState({
-        username: '',
-        email: '',
-        password: '',
-        // confirmPassword: ''
-    });
-
-  
   useEffect(() => {
     if (isLoggedIn) {
-      navigate('/');
+      navigate(ROUTES.EVENTS, { replace: true });
     }
-  });
+  }, [isLoggedIn, navigate]);
 
-  const handleLogin = async (fData) => {
-    // TODO: call login API
-    console.log('Form submitted:', fData);
-        const newFormData = {...formData,...fData};
-        setFormData(newFormData);
-        console.log('New Form data submitted:', newFormData);
-            console.log('Login');
-            try{
-                const {data} = await axios.post(`${backendUrl}/api/auth/login`,newFormData);
-                console.log("Data in Login.jsx:",data);
-                if(data.success ){
-                    await getUserData();
-                    setIsLoggedIn(true);
-                    navigate('/');
-                }else{
-                    toast.error(data.message);
-                }
-            }catch (err) {
-                console.error("Error in login:",err.message);
-                toast.error("Check your credentials and try again");
-            }
+  const handleLogin = async (formData) => {
+    try {
+      const { data } = await api.post("/api/auth/login", formData);
+      if (!data.success) {
+        toast.error(data.message);
+        return;
+      }
+      await getUserData();
+      setIsLoggedIn(true);
+      navigate(ROUTES.EVENTS, { replace: true });
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Unable to log in");
+    }
   };
 
-  const handleRegister = async (fData) => {
-    // TODO: call register API
-
-    console.log('Form submitted:', fData);
-        const newFormData = {...formData,...fData};
-        setFormData(newFormData);
-        console.log('New Form data submitted:', newFormData);
-     try {
-                console.log('Signup');
-                const {data} = await axios.post(`${backendUrl}/api/auth/register`,newFormData);
-                console.log(data);
-                if(data.success){
-                    await getUserData();
-                    setIsLoggedIn(true);
-                    navigate('/');
-                }
-            }catch (err) {
-                console.log("Error in signup:",err.message);
-                toast.error("An error occurred during registration");
-            }
+  const handleRegister = async (formData) => {
+    try {
+      const { data } = await api.post("/api/auth/register", formData);
+      if (!data.success) {
+        toast.error(data.message);
+        return;
+      }
+      await getUserData();
+      setIsLoggedIn(true);
+      navigate(ROUTES.EVENTS, { replace: true });
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Unable to register");
+    }
   };
 
   return (
@@ -106,9 +75,9 @@ export default function AuthPage() {
           <AuthTabs active={tab} onChange={setTab} />
 
           {tab === "login" ? (
-            <LoginForm key="login" onSubmit={handleLogin} onSwitch={() => setTab("register")} />
+            <LoginForm onSubmit={handleLogin} onSwitch={() => setTab("register")} />
           ) : (
-            <RegisterForm key="register" onSubmit={handleRegister} onSwitch={() => setTab("login")} />
+            <RegisterForm onSubmit={handleRegister} onSwitch={() => setTab("login")} />
           )}
         </div>
       </section>

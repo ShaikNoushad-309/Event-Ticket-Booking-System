@@ -19,16 +19,16 @@ export default function EventForm({ initialValues = {}, submitLabel = "Create ev
 
   return (
     <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3" noValidate>
-      <Input label="Event name" id="ev-name" name="name" defaultValue={v.name} placeholder="e.g. Jazz by the Lake" className="md:col-span-2" />
-      <Input label="Venue" id="ev-venue" name="venue" defaultValue={v.venue} placeholder="Venue name, city" />
+      <Input label="Event name" id="ev-name" name="name" defaultValue={v.name} placeholder="e.g. Jazz by the Lake" className="md:col-span-2" required />
+      <Input label="Venue" id="ev-venue" name="venue" defaultValue={v.venue} placeholder="Venue name, city" required />
 
-      <Select label="Category" id="ev-category" name="category" defaultValue={v.category} options={CATEGORIES} />
-      <Input label="Starts" id="ev-start" name="startsAt" type="datetime-local" defaultValue={v.startsAt} />
-      <Input label="Ends" id="ev-end" name="endsAt" type="datetime-local" defaultValue={v.endsAt} />
+      <Select label="Category" id="ev-category" name="category" defaultValue={v.category} options={CATEGORIES} required />
+      <Input label="Starts" id="ev-start" name="startsAt" type="datetime-local" defaultValue={v.startsAt} required />
+      <Input label="Ends" id="ev-end" name="endsAt" type="datetime-local" defaultValue={v.endsAt} required />
 
-      <Input label="Total seats" id="ev-seats" name="totalSeats" type="number" min="1" defaultValue={v.totalSeats} placeholder="e.g. 300" />
-      <Input label="Min ticket price (₹)" id="ev-min" name="minPrice" type="number" min="0" defaultValue={v.minPrice} placeholder="499" />
-      <Input label="Max ticket price (₹)" id="ev-max" name="maxPrice" type="number" min="0" defaultValue={v.maxPrice} placeholder="1999" />
+      <Input label="Total seats" id="ev-seats" name="totalSeats" type="number" min="1" step="1" defaultValue={v.totalSeats} placeholder="e.g. 300" required />
+      <Input label="Min ticket price (₹)" id="ev-min" name="minPrice" type="number" min="0" step="1" defaultValue={v.minPrice} placeholder="499" required />
+      <Input label="Max ticket price (₹)" id="ev-max" name="maxPrice" type="number" min="0" step="1" defaultValue={v.maxPrice} placeholder="1999" required />
 
       <Textarea
         label="Description"

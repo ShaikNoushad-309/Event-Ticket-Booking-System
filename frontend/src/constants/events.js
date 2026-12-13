@@ -17,5 +17,6 @@ export const EVENT_STATUS = {
 
 export const BOOKING_STATUS = {
   confirmed: { label: "Confirmed", className: "bg-success-soft text-success" },
+  cancelled: { label: "Cancelled", className: "bg-danger-soft text-danger" },
   started: { label: "Started", className: "bg-disabled text-ink-soft" },
 };

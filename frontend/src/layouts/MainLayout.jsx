@@ -1,37 +1,25 @@
 import { Outlet } from "react-router-dom";
 import Navbar from "../components/layout/Navbar";
 import Footer from "../components/layout/Footer";
-import { mockAdmin, mockUser } from "../data/mockData";
-import { ROUTES } from "../constants/routes";
-import { useLocation } from "react-router";
-import axios from "axios";
-import useStore from "../../store/AppStore.js";
+import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
+import api from "../services/api";
+import useStore from "../../store/AppStore.js";
 
 export default function MainLayout() {
-  const { pathname } = useLocation();
-  const backendUrl = useStore(state => state.backendUrl);
-
-  // TODO: replace with the logged-in user from your auth context / store.
-  // (Here admin is shown on /admin only so you can preview both navbars.)
-  // const currentUser = pathname.startsWith(ROUTES.ADMIN) ? mockAdmin : mockUser;
-
-  const currentUser = mockAdmin;
+  const navigate = useNavigate();
+  const currentUser = useStore((state) => state.userData);
+  const clearUser = useStore((state) => state.clearUser);
 
   const handleLogout = async () => {
-    // TODO: clear session + navigate to /login
-
-      // setIsMenuOpen(false);
-      
-        const { data } = await axios.post(`${backendUrl}/api/auth/logout`);
-
-        if (data.success) {
-            setIsLoggedIn(false);
-            toast.success("Logged out successfully");
-        } else {
-            toast.error(data.message);
-        }
-
+    try {
+      await api.post("/api/auth/logout");
+      clearUser();
+      toast.success("Logged out successfully");
+      navigate("/login", { replace: true });
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Unable to log out");
+    }
   };
 
   return (

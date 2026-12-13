@@ -1,46 +1,21 @@
-import React, {useEffect, useState} from 'react';
+import { Navigate, Outlet } from "react-router-dom";
 import useStore from "../../store/AppStore.js";
-import {useNavigate} from "react-router-dom";
-import useUserActions from "../../store/useUserActions.js";
 
-const ProtectChat = ({children}) => {
+export default function ProtectChat() {
+  const authChecked = useStore((state) => state.authChecked);
+  const isLoggedIn = useStore((state) => state.isLoggedIn);
 
-    const [isChecking, setIsChecking] = useState(false);
-    const {getAuthState} = useUserActions();
+  if (!authChecked) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-sm text-muted" role="status">
+        Checking your session...
+      </div>
+    );
+  }
 
-   const isLoggedIn = useStore((state) => state.isLoggedIn);
-   const userData = useStore((state)=> state.userData);
+  if (!isLoggedIn) {
+    return <Navigate to="/login" replace />;
+  }
 
-    const navigate = useNavigate();
-
-    useEffect(() => {
-        console.log("UserData in EMS Protection comp: ", userData);
-        console.log("isLoggedIn in EMS Protection comp: ", isLoggedIn);
-
-       const verifyAuth = async ()=>{
-           // setIsChecking(true);
-           try{
-               await getAuthState();
-           }catch(err){
-               console.error("Auth check failed in protection component: ", err);
-           }
-       }
-
-       // Only verify auth if we're not already logged in.
-        if(!isLoggedIn) {
-            console.log("isLoggedIn is false in protection component, so verifying auth...");
-            verifyAuth().then(()=>{
-                console.log("Auth check successful in protection component");
-            });
-        }
-
-        if(!isLoggedIn && !userData.username){
-            navigate('/login');
-        }
-
-    }, [isLoggedIn,navigate,userData.username,isChecking]);
-
-    return isLoggedIn ?  children :null;
-};
-
-export default ProtectChat;
+  return <Outlet />;
+}

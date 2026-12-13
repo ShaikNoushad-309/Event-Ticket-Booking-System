@@ -1,6 +1,7 @@
-# EventBook — Frontend (UI boilerplate)
+# EventBook — Frontend
 
-React 19 + Vite + Tailwind CSS v4 + React Router. **UI only** — every data action is a `// TODO` handler.
+React 19 + Vite + Tailwind CSS v4 + React Router. The frontend connects to the
+EventBook API for authentication, event management, and bookings.
 
 ## Run
 ```bash
@@ -8,13 +9,15 @@ npm install
 npm run dev        # http://localhost:5173  → /login, /events, /bookings, /admin
 ```
 
+Set `VITE_API_URL` to override the default API URL (`http://localhost:3000`).
+
 ## Structure
 ```
 src/
 ├─ App.jsx                 # routes
 ├─ index.css               # Tailwind + design tokens (@theme): bg-primary, text-ink, border-line …
 ├─ constants/              # routes, nav links per role, categories, status → chip colours
-├─ data/mockData.js        # ⚠️ placeholder data — replace with API data
+├─ services/api.js         # authenticated API client
 ├─ hooks/
 │  ├─ useMountTransition.js  # keeps overlays mounted for exit animations
 │  └─ useOverlay.js          # body scroll-lock + Esc to close
@@ -43,10 +46,7 @@ src/
 - `768–1023px` tablet: inline nav, 2-column grids
 - `≥ 1024px` desktop: filter sidebar, bookings table, 3-column grids
 
-## Wiring functionality
-- Forms (`LoginForm`, `RegisterForm`, `SearchBar`, `FilterPanel`, `EventForm`) call `onSubmit/onApply`
-  with plain objects from `FormData` (fields have `name`s). Inputs use `forwardRef`, so react-hook-form also works.
-- `EventCard` is shared: pass `actions={<UserBookingActions/>}` or `actions={<AdminEventActions/>}`
-  and optional children (e.g. `<SeatsProgress/>`).
-- Event `status`: `available | few | sold | started`. Booking `status`: `confirmed | started`.
-- Emojis (🗑️ ✏️ ➕ ☰ ✖️ 👁️ 📍 📅 🔍 🎛️ 🎟️ 🚪 …) are placeholders — swap for your icon library.
+## Data flow
+- Authentication uses HTTP-only cookies and restores the session on load.
+- Events, bookings, and admin actions are loaded from and persisted to the API.
+- Event and booking API records are converted into the display models expected by the UI.

@@ -5,15 +5,10 @@ import NavItem from "./NavItem";
 import UserBadge from "./UserBadge";
 import MobileMenu from "./MobileMenu";
 import { getNavLinks } from "../../constants/navigation";
-import useStore from "../../../store/AppStore.js";
 
 export default function Navbar({ user, onLogout }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const links = getNavLinks(user.role);
-  const userData = useStore(state => state.userData);
-  console.log("User data in Navbar: ", userData);
-  const letter = userData.name ? userData.name.charAt(0).toUpperCase() : "?";
-  console.log("User letter in Navbar: ", letter); 
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-white">
@@ -30,7 +25,7 @@ export default function Navbar({ user, onLogout }) {
         {/* tablet / desktop */}
         <div className="hidden items-center gap-4 md:flex">
           <div className="hidden lg:block">
-            <UserBadge user={letter} />
+            <UserBadge user={user} />
           </div>
           <Button variant="outline" size="sm" onClick={onLogout}>
             Log out

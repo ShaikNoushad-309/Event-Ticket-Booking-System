@@ -1,26 +1,22 @@
 import { create } from 'zustand';
 
 const useStore = create((set) => ({
-    backendUrl : "http://localhost:3000",
+  backendUrl: import.meta.env.VITE_API_URL || "http://localhost:3000",
+  isLoggedIn: false,
+  authChecked: false,
+  setIsLoggedIn: (isLoggedIn) => set({ isLoggedIn }),
+  setAuthChecked: (authChecked) => set({ authChecked }),
+  userData: {
+    name: "",
+    email: "",
+    role: "",
+  },
+  setUserData: (userData) => set({ userData }),
+  clearUser: () => set({
     isLoggedIn: false,
-    setIsLoggedIn: (bool) => {
-        set(() => ({
-            isLoggedIn: bool,
-        }))
-    },
-
-    userData: {
-        username: "N",
-        email: "",
-        password: "",
-        role: "",
-    },
-    setUserData: (currUser) => {
-        set((state) => ({
-            userData: currUser ? currUser : state.userData,
-        }))
-    },
-
+    authChecked: true,
+    userData: { name: "", email: "", role: "" },
+  }),
 }));
 
 export default useStore;

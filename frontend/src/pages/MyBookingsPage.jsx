@@ -1,18 +1,46 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { toast } from "react-toastify";
 import PageHeader from "../components/common/PageHeader";
 import Button from "../components/common/Button";
 import EmptyState from "../components/common/EmptyState";
 import ResultsCount from "../components/events/ResultsCount";
 import BookingsTable from "../components/bookings/BookingsTable";
 import BookingList from "../components/bookings/BookingList";
-import { mockBookings } from "../data/mockData";
 import { ROUTES } from "../constants/routes";
+import api from "../services/api";
+import { toBookingView } from "../utils/bookings";
 
-// Page 3 · My bookings — list + Cancel (same page for user and admin)
 export default function MyBookingsPage() {
-  const bookings = mockBookings; // TODO: replace with fetched bookings
+  const [bookings, setBookings] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  const handleCancel = (bookingId) => {}; // TODO: confirm + cancel API
+  const loadBookings = async () => {
+    try {
+      setLoading(true);
+      const { data } = await api.get("/api/bookings/my");
+      setBookings(data.bookings.map(toBookingView));
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Unable to load bookings");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadBookings();
+  }, []);
+
+  const handleCancel = async (bookingId) => {
+    if (!window.confirm("Cancel this booking and release its seats?")) return;
+    try {
+      await api.patch(`/api/bookings/${bookingId}/cancel`);
+      toast.success("Booking cancelled");
+      await loadBookings();
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Unable to cancel booking");
+    }
+  };
 
   return (
     <div className="mx-auto max-w-290 px-4 pb-12 pt-6 md:px-8 md:pt-10">
@@ -30,7 +58,9 @@ export default function MyBookingsPage() {
         <ResultsCount count={bookings.length} noun="bookings" />
       </div>
 
-      {bookings.length === 0 ? (
+      {loading ? (
+        <EmptyState icon="⏳" title="Loading bookings" description="Fetching your bookings." />
+      ) : bookings.length === 0 ? (
         <EmptyState icon="🎫" title="No bookings yet" description="Events you book will show up here." />
       ) : (
         <>

@@ -1,53 +1,47 @@
-import axios from "axios";
-import {toast} from "react-toastify";
+import { toast } from "react-toastify";
+import api from "../src/services/api.js";
 import useStore from "./AppStore.js";
 
+const getErrorMessage = (error, fallback) =>
+  error.response?.data?.message || fallback;
+
 const useUserActions = () => {
+  const setUserData = useStore((state) => state.setUserData);
+  const setIsLoggedIn = useStore((state) => state.setIsLoggedIn);
+  const setAuthChecked = useStore((state) => state.setAuthChecked);
+  const clearUser = useStore((state) => state.clearUser);
 
-    const backendUrl = useStore(state => state.backendUrl);
-    const setUserData = useStore(state => state.setUserData);
-    const setIsLogged = useStore(state => state.setIsLoggedIn);
- 
-
-    axios.defaults.withCredentials = true;
-
-    const getUserData = async () => {
-        // getting user data
-        try {
-            // const {data} = await axios.get(`${backendUrl}/api/users/getuser`);
-            const {data} = await axios.get(`${backendUrl}/api/users/getuser`);
-            // console.log("Response from getUserData: ", data);
-            const {currentUser} = data;
-            console.log("Current User from getUserData response: ", currentUser);
-            data.success ? setUserData(currentUser) : toast.error("Error while fetching user data");
-            // return response.userData;
-        } catch (err) {
-            toast.error("Error while fetching user auth data: ", err.message);
-        }
-
+  const getUserData = async () => {
+    const { data } = await api.get("/api/users/getuser");
+    if (!data.success) {
+      throw new Error(data.message || "Unable to fetch user data");
     }
-    
+    setUserData(data.currentUser);
+    return data.currentUser;
+  };
 
-    const getAuthState = async () => {
-        try {
-            const {data} = await axios.get(`${backendUrl}/api/auth/is_auth`);
-            console.log("Response from is-auth route from backend: ", data);
-            if (data.success) {
-                setIsLogged(true);
-                await getUserData();
-            }
-            // return response.userData;
-        } catch (err) {
-            toast.error("Error while fetching user authentication data: ", err.message);
-        }
+  const getAuthState = async () => {
+    try {
+      const { data } = await api.get("/api/auth/is_auth");
+      if (!data.success) {
+        clearUser();
+        return false;
+      }
+      setIsLoggedIn(true);
+      await getUserData();
+      return true;
+    } catch (error) {
+      clearUser();
+      if (error.response?.status !== 401) {
+        toast.error(getErrorMessage(error, "Unable to verify your session"));
+      }
+      return false;
+    } finally {
+      setAuthChecked(true);
     }
+  };
 
-    return {
-        getUserData,
-        getAuthState,
-
-    }
-
-}
+  return { getUserData, getAuthState };
+};
 
 export default useUserActions;
